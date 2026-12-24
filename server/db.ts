@@ -37,6 +37,9 @@ const migrations = [
    CREATE TABLE daily_completions (user_id INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE, day TEXT NOT NULL, item TEXT NOT NULL, PRIMARY KEY (user_id, day, item));
    CREATE TABLE quiz_results (user_id INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE, path_slug TEXT NOT NULL, lesson INTEGER NOT NULL, score INTEGER NOT NULL, total INTEGER NOT NULL,
      PRIMARY KEY (user_id, path_slug, lesson));`,
+  `CREATE TABLE incident_runs (id INTEGER PRIMARY KEY, user_id INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE, slug TEXT NOT NULL,
+     score INTEGER NOT NULL, minutes INTEGER NOT NULL, report TEXT NOT NULL, created_at INTEGER NOT NULL);
+   CREATE INDEX incident_runs_user ON incident_runs(user_id, slug);`,
 ];
 
 const version = db.pragma('user_version', { simple: true }) as number;

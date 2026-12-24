@@ -18,6 +18,9 @@ const Learn = lazy(() => import('./pages/Learn'));
 const LearnPath = lazy(() => import('./pages/Learn').then((m) => ({ default: m.LearnPath })));
 const CourseOverview = lazy(() => import('./pages/Courses').then((m) => ({ default: m.CourseOverview })));
 const ChapterPage = lazy(() => import('./pages/Courses').then((m) => ({ default: m.ChapterPage })));
+const Roadmap = lazy(() => import('./pages/Roadmap'));
+const IncidentLab = lazy(() => import('./pages/Incidents'));
+const IncidentRun = lazy(() => import('./pages/Incidents').then((m) => ({ default: m.IncidentRun })));
 const Patterns = lazy(() => import('./pages/Learn').then((m) => ({ default: m.Patterns })));
 const Daily = lazy(() => import('./pages/Learn').then((m) => ({ default: m.Daily })));
 const Challenges = lazy(() => import('./pages/Challenges'));
@@ -34,8 +37,8 @@ const History = lazy(() => import('./pages/Settings').then((m) => ({ default: m.
 
 const NAV = [
   { group: 'Practice', items: [['/', 'Dashboard'], ['/problems?kind=LLD', 'LLD problems'], ['/problems?kind=HLD', 'HLD problems'], ['/interview', 'Timed interview'], ['/daily', 'Daily challenge']] },
-  { group: 'Build', items: [['/boards', 'My boards'], ['/challenges', 'Fix the architecture'], ['/what-if', 'What-if simulator'], ['/my-problems', 'My questions']] },
-  { group: 'Learn', items: [['/learn', 'Learning centre'], ['/courses/hld', 'HLD course'], ['/courses/lld', 'LLD course'], ['/patterns', 'Design patterns'], ['/community', 'Community']] },
+  { group: 'Build', items: [['/boards', 'My boards'], ['/challenges', 'Fix the architecture'], ['/what-if', 'What-if simulator'], ['/incidents', 'Incident lab'], ['/my-problems', 'My questions']] },
+  { group: 'Learn', items: [['/learn', 'Learning centre'], ['/courses/hld', 'HLD course'], ['/courses/lld', 'LLD course'], ['/roadmap', 'Roadmap'], ['/patterns', 'Design patterns'], ['/community', 'Community']] },
 ] as const;
 
 function Shell({ children }: { children: ReactNode }) {
@@ -114,6 +117,9 @@ export default function App() {
             <Route path="/learn/:slug" element={P(<LearnPath />)} />
             <Route path="/courses/:course" element={P(<CourseOverview />)} />
             <Route path="/courses/:course/:chapter" element={P(<ChapterPage />)} />
+            <Route path="/roadmap" element={P(<Roadmap />)} />
+            <Route path="/incidents" element={P(<IncidentLab />)} />
+            <Route path="/incidents/:slug" element={P(<IncidentRun />)} />
             <Route path="/patterns" element={P(<Patterns />)} />
             <Route path="/patterns/:slug" element={P(<Patterns />)} />
             <Route path="/daily" element={P(<Daily />)} />

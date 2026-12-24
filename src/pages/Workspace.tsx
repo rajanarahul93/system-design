@@ -202,7 +202,30 @@ function Interviewer({ attemptId, initial, notes, auto }: { attemptId: number; i
   const [busy, setBusy] = useState(false);
   const [source, setSource] = useState('');
   const end = useRef<HTMLDivElement>(null);
+  // Voice mode: the browser's own speech recognition and synthesis; nothing extra is sent anywhere.
+  const SR = (window as any).SpeechRecognition ?? (window as any).webkitSpeechRecognition;
+  const rec = useRef<any>(null);
+  const [listening, setListening] = useState(false);
+  const [micError, setMicError] = useState('');
+  const [speak, setSpeak] = useState(() => localStorage.getItem('dd-speak') === '1');
+  const spoken = useRef((initial ?? []).length);
+  const toggleMic = () => {
+    if (listening) { rec.current?.stop(); return; }
+    const r = new SR(); r.continuous = true; r.interimResults = true; r.lang = navigator.language || 'en-US';
+    const base = text ? text.trimEnd() + ' ' : '';
+    r.onresult = (e: any) => setText(base + Array.from(e.results as ArrayLike<any>).map((x: any) => x[0].transcript).join(''));
+    r.onend = () => setListening(false);
+    r.onerror = (e: any) => { setListening(false); setMicError(e.error === 'not-allowed' ? 'Microphone access is blocked. Allow it in your browser to speak answers.' : `Voice input stopped (${e.error}).`); };
+    rec.current = r; setMicError(''); speechSynthesis.cancel(); r.start(); setListening(true);
+  };
+  useEffect(() => () => { rec.current?.stop(); speechSynthesis.cancel(); }, []);
+  useEffect(() => {
+    const fresh = msgs.slice(spoken.current).filter((m) => m.role === 'assistant');
+    spoken.current = msgs.length;
+    if (speak && fresh.length && 'speechSynthesis' in window) fresh.forEach((m) => speechSynthesis.speak(new SpeechSynthesisUtterance(m.content)));
+  }, [msgs, speak]);
   const send = async (message: string) => {
+    rec.current?.stop();
     setBusy(true);
     if (message) setMsgs((m) => [...m, { role: 'user', content: message }]);
     try { const r = await api(`/attempts/${attemptId}/interviewer`, { body: { message, notes } }); setMsgs(r.transcript); setSource(r.source); }
@@ -225,7 +248,13 @@ function Interviewer({ attemptId, initial, notes, auto }: { attemptId: number; i
       </div>
       <form className="mt-2 flex shrink-0 flex-col gap-2" onSubmit={(e) => { e.preventDefault(); if (text.trim()) { send(text.trim()); setText(''); } }}>
         <textarea className="textarea h-20 text-sm" value={text} onChange={(e) => setText(e.target.value)} placeholder="Explain your reasoning…" onKeyDown={(e) => { if (e.key === 'Enter' && (e.metaKey || e.ctrlKey)) (e.currentTarget.form as HTMLFormElement).requestSubmit(); }} />
-        <div className="flex items-center justify-between text-[11px] text-zinc-400"><span>{source === 'offline' ? 'Offline interviewer (no AI key configured)' : source ? 'AI interviewer' : ''}</span><button className="btn-primary" disabled={busy || !text.trim()}>Reply ⌘↵</button></div>
+        {micError && <p className="text-xs text-red-600" role="alert">{micError}</p>}
+        <div className="flex items-center gap-2 text-[11px] text-zinc-400">
+          {SR && <button type="button" className={`btn h-8 ${listening ? 'bg-red-600 text-white hover:bg-red-500' : 'btn-outline'}`} onClick={toggleMic} aria-pressed={listening} title="Speak your answer">{listening ? '● Listening… stop' : '🎙 Speak'}</button>}
+          {'speechSynthesis' in window && <label className="flex cursor-pointer items-center gap-1"><input type="checkbox" checked={speak} onChange={(e) => { setSpeak(e.target.checked); localStorage.setItem('dd-speak', e.target.checked ? '1' : '0'); if (!e.target.checked) speechSynthesis.cancel(); }} />Read replies aloud</label>}
+          <span className="ml-auto">{source === 'offline' ? 'Offline interviewer' : source ? 'AI interviewer' : ''}</span>
+          <button className="btn-primary" disabled={busy || !text.trim()}>Reply ⌘↵</button>
+        </div>
       </form>
     </div>
   );

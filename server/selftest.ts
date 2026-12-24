@@ -11,6 +11,10 @@ import { problemBySlug, problems } from '../shared/content';
 import { runCode, dockerAvailable } from './exec';
 import { courses, courseChapters } from '../shared/data/courses';
 import { COMPONENTS } from '../shared/components';
+import { planItems, schedule } from '../shared/roadmap';
+import { incidents } from '../shared/data/incidents';
+import { scoreRun, replay } from '../shared/incident';
+import { readMinutes } from '../shared/data/courses';
 
 const rect = (id: string, x: number, y: number, text: string) => [
   { id, type: 'rectangle', x, y, width: 200, height: 100, version: 1 },
@@ -87,6 +91,34 @@ if (await dockerAvailable()) {
     }
   }
   for (const c of courses) for (const m of c.modules) for (const s of m.problems ?? []) assert(problemBySlug.has(s), `unknown case study ${s}`);
+}
+
+// Roadmap: level filter, no duplicates, weekly budget respected, dates advance by 7 days.
+{
+  const input = { track: 'both' as const, level: 'L1' as const, hoursPerWeek: 4, start: '2026-01-05' };
+  const items = planItems(courses, input, readMinutes);
+  assert(items.length && items.every((it) => it.type !== 'chapter' || it.chapter.level === 'L1'), 'roadmap keeps only L1 chapters');
+  const keys = items.map((it) => (it.type === 'chapter' ? it.chapter.slug : it.slug));
+  assert.equal(new Set(keys).size, keys.length, 'roadmap has no duplicate items');
+  const weeks = schedule(items, input);
+  assert(weeks.every((w) => w.minutes <= 240 || w.items.length === 1), 'weeks fit the hours budget');
+  assert.equal(weeks[1]?.start, '2026-01-12', 'second week starts 7 days later');
+  assert(planItems(courses, { ...input, level: 'L3' }, readMinutes).length > items.length, 'higher level adds chapters');
+}
+
+// Incident lab: every scenario is well formed, an ideal run scores high and a careless one low.
+for (const inc of incidents) {
+  const ids = new Set(inc.sources.map((x) => x.id));
+  assert.equal(ids.size, inc.sources.length, `${inc.slug}: unique source ids`);
+  for (const src of inc.sources) for (const se of src.series ?? []) assert.equal(se.points.length, 30, `${inc.slug}/${src.id}: 30 points`);
+  assert(inc.rootCause.evidence.every((e) => ids.has(e)), `${inc.slug}: evidence ids exist`);
+  const fix = inc.actions.find((a) => a.effect === 'mitigates'); assert(fix, `${inc.slug}: has a fix`);
+  const ideal = scoreRun(inc, { events: [...inc.rootCause.evidence.map((id) => ({ type: 'open' as const, id })), { type: 'action', id: fix!.id }], severity: inc.severity.answer, rootCause: inc.rootCause.answer, evidence: inc.rootCause.evidence, postmortem: inc.postmortem.model });
+  assert(ideal.score >= 85, `${inc.slug}: ideal run scores ${ideal.score}`);
+  const worse = inc.actions.find((a) => a.effect === 'worsens')!;
+  const sloppy = scoreRun(inc, { events: [{ type: 'action', id: worse.id }], severity: 'SEV3' === inc.severity.answer ? 'SEV1' : 'SEV3', rootCause: (inc.rootCause.answer + 1) % 4, evidence: [], postmortem: 'it broke' });
+  assert(sloppy.score < 20 && sloppy.mitigatedAt === null, `${inc.slug}: careless run scores ${sloppy.score}`);
+  assert(replay(inc, [{ type: 'action', id: worse.id }]).failed > worse.cost * inc.failingPerMin * 0.99, `${inc.slug}: customers keep failing until mitigated`);
 }
 
 console.log(`selftest ok — ${problems.length} problems; strong=${strong.overall} weak=${weak.overall} empty=${empty.overall}`);

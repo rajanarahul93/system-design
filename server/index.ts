@@ -12,6 +12,8 @@ import { flawedArchitectures, whatIfScenarios } from '../shared/data/challenges'
 import { extractGraph } from '../shared/scene';
 import { evaluate, interviewerReply, gradeFreeform, aiStatus } from './ai';
 import { runCode, dockerAvailable } from './exec';
+import { incidentBySlug } from '../shared/data/incidents';
+import { scoreRun } from '../shared/incident';
 
 const scrypt = promisify(scryptCb) as (pw: string, salt: Buffer, len: number) => Promise<Buffer>;
 const app = express();
@@ -300,6 +302,20 @@ app.post('/api/daily/complete', auth, (req, res) => {
   if (!DAILY_ITEMS.includes(req.body?.item)) return res.status(400).json({ error: 'Unknown item' });
   db.prepare('INSERT OR IGNORE INTO daily_completions VALUES (?, ?, ?)').run(req.user!.id, today(), req.body.item);
   res.json({ ok: true });
+});
+// Incident lab: the client sends what the player did; the score is recomputed here from the shared engine.
+app.get('/api/incidents/results', auth, (req, res) => res.json(db.prepare('SELECT slug, MAX(score) AS best, COUNT(*) AS runs FROM incident_runs WHERE user_id = ? GROUP BY slug').all(req.user!.id)));
+app.post('/api/incidents/:slug/runs', auth, (req, res) => {
+  const inc = incidentBySlug.get(String(req.params.slug));
+  if (!inc) return res.status(404).json({ error: 'Unknown incident' });
+  const b = req.body ?? {};
+  const events = Array.isArray(b.events) ? b.events.slice(0, 200).filter((e: any) => (e?.type === 'open' || e?.type === 'action') && typeof e.id === 'string') : null;
+  if (!events || typeof b.severity !== 'string' || !Number.isInteger(b.rootCause) || !Array.isArray(b.evidence) || typeof b.postmortem !== 'string')
+    return res.status(400).json({ error: 'Invalid run' });
+  const report = scoreRun(inc, { events, severity: b.severity, rootCause: b.rootCause, evidence: b.evidence.filter((x: unknown) => typeof x === 'string').slice(0, 20), postmortem: b.postmortem.slice(0, 20_000) });
+  db.prepare('INSERT INTO incident_runs (user_id, slug, score, minutes, report, created_at) VALUES (?, ?, ?, ?, ?, ?)').run(req.user!.id, inc.slug, report.score, report.minutes, JSON.stringify(report), now());
+  db.prepare('INSERT OR IGNORE INTO daily_completions VALUES (?, ?, ?)').run(req.user!.id, today(), 'learn');
+  res.json(report);
 });
 app.get('/api/quiz', auth, (req, res) => res.json(db.prepare('SELECT path_slug, lesson, score, total FROM quiz_results WHERE user_id = ?').all(req.user!.id)));
 app.post('/api/quiz', auth, (req, res) => {

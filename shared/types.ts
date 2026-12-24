@@ -88,3 +88,22 @@ export interface Course { slug: 'hld' | 'lld'; title: string; description: strin
 export type ChapterSource = Omit<Chapter, 'progressKey'>;
 /** Extra data for an existing learning-path lesson used as a chapter. */
 export interface LessonMeta { path: string; lesson: number; slug: string; subtitle: string; level: Level; diagram?: Graph; practice?: string[] }
+
+/** A simulated production incident for the Incident lab. Simulated minutes pass with every query and action. */
+export interface IncidentSource {
+  id: string; kind: 'dashboard' | 'logs' | 'deploys' | 'traces' | 'config' | 'runbook'; title: string;
+  cost: number; // simulated minutes to look at it
+  series?: { name: string; unit?: string; points: number[]; markAt?: number; markLabel?: string }[]; // dashboards: 30 points = last 30 min
+  lines?: string[]; // logs/deploys/traces/config/runbook text, one entry per line
+}
+export interface IncidentAction { id: string; label: string; cost: number; effect: 'mitigates' | 'partial' | 'none' | 'worsens'; result: string }
+export interface Incident {
+  slug: string; title: string; difficulty: 'Easy' | 'Medium' | 'Hard'; summary: string; services: string[];
+  page: { alert: string; impact: string };        // what the pager says at T+0
+  failingPerMin: number;                          // customers failing per simulated minute until mitigated
+  sources: IncidentSource[];
+  severity: { answer: 'SEV1' | 'SEV2' | 'SEV3'; explain: string };
+  actions: IncidentAction[];
+  rootCause: { options: string[]; answer: number; evidence: string[]; explain: string }; // evidence = source ids
+  postmortem: { keyPoints: string[]; model: string }; // keyPoints: short phrases a good postmortem mentions; model: markdown
+}
