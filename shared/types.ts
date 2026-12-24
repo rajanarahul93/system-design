@@ -71,3 +71,20 @@ export interface FlawedArchitecture {
 }
 
 export interface WhatIfScenario { id: string; title: string; prompt: string; keywords: string[] }
+
+export type Level = 'L1' | 'L2' | 'L3'; // L1 foundation, L2 core, L3 advanced
+/** A course chapter. Either new content (body + quiz) or a reference to an existing learning-path lesson. */
+export interface Chapter {
+  slug: string; title: string; subtitle: string; level: Level;
+  body: string;            // markdown, '##' headings (they feed the "On this page" list)
+  quiz: Quiz[];
+  diagram?: Graph;         // drawn above the body
+  practice?: string[];     // problem slugs to try after reading
+  progressKey: [string, number]; // [pathSlug, lesson] row in quiz_results
+}
+export interface CourseModule { title: string; summary: string; chapters: Chapter[]; problems?: string[] }
+export interface Course { slug: 'hld' | 'lld'; title: string; description: string; modules: CourseModule[] }
+/** What a content file supplies for a new chapter; progressKey is derived from slug. */
+export type ChapterSource = Omit<Chapter, 'progressKey'>;
+/** Extra data for an existing learning-path lesson used as a chapter. */
+export interface LessonMeta { path: string; lesson: number; slug: string; subtitle: string; level: Level; diagram?: Graph; practice?: string[] }

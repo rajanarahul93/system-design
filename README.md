@@ -4,6 +4,7 @@ Practice low-level and high-level system design the way interviews actually run:
 
 ## What's inside
 
+- HLD and LLD courses: 17 modules, 48 chapters with diagrams, quizzes, level filters (L1–L3) and progress tracking
 - **Whiteboard**: Excalidraw with every drawing tool, plus a component library that changes with the canvas mode (HLD architecture, UML class, sequence, ER, DFD, flowchart, freehand). Custom components go in Settings. Boards autosave, keep a replayable history, export to PNG/SVG/PDF, and can be shared read-only or for live collaboration.
 - **73 problems**: 18 LLD (parking lot, Splitwise, BookMyShow, elevator, chess, rate limiter, DI framework, file downloader, …) and 55 HLD (URL shortener, WhatsApp, Kafka, key-value store, distributed tracing, Google Calendar, surge pricing, wire transfers, …). Each lists the companies known to ask it (filterable) and has a detailed statement, clarifying questions, hints, a rubric, follow-ups and a full model answer on the **Answer** tab: reference diagram, section-by-section walkthrough and, for LLD, reference code.
 - **Your own questions**: add questions from real interviews with the companies that asked them and your own answer, then practise them like the built-in ones.

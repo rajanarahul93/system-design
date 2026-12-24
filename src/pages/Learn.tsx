@@ -11,6 +11,8 @@ import { patterns } from '../../shared/data/patterns';
 import { conceptQuestions } from '../../shared/data/daily';
 import { problems } from '../../shared/content';
 import type { Quiz as Q } from '../../shared/types';
+import { courses } from '../../shared/data/courses';
+import { CourseCard, useProgress } from './Courses';
 
 function useQuizResults() {
   const [r, setR] = useState<{ path_slug: string; lesson: number; score: number; total: number }[]>([]);
@@ -20,11 +22,14 @@ function useQuizResults() {
 
 export default function Learn() {
   const results = useQuizResults();
+  const { isDone } = useProgress();
   return (
     <div className="mx-auto max-w-5xl p-6 fade-in">
       <h1 className="text-xl font-semibold">Learning centre</h1>
-      <p className="text-sm text-zinc-500">Structured paths with explanations, examples and quizzes. Finish a path, then apply it on a problem.</p>
-      <div className="mt-5 grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
+      <p className="text-sm text-zinc-500">Two structured courses with diagrams, quizzes and progress, plus short topic paths. Finish a chapter, then apply it on a problem.</p>
+      <div className="mt-5 grid gap-4 md:grid-cols-2">{courses.map((c) => <CourseCard key={c.slug} c={c} isDone={isDone} />)}</div>
+      <h2 className="mt-8 font-semibold">Topic paths</h2>
+      <div className="mt-3 grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
         {learningPaths.map((p) => {
           const done = results.filter((r) => r.path_slug === p.slug && r.score === r.total).length;
           return (

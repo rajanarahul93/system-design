@@ -9,6 +9,8 @@ import { parseUml, umlToCode, diffUmlCode } from '../shared/uml';
 import { offlineEvaluate } from './ai';
 import { problemBySlug, problems } from '../shared/content';
 import { runCode, dockerAvailable } from './exec';
+import { courses, courseChapters } from '../shared/data/courses';
+import { COMPONENTS } from '../shared/components';
 
 const rect = (id: string, x: number, y: number, text: string) => [
   { id, type: 'rectangle', x, y, width: 200, height: 100, version: 1 },
@@ -67,4 +69,24 @@ if (await dockerAvailable()) {
   for (const [lang, code] of [['java', pl.java], ['cpp', pl.cpp]]) assert.equal((await runCode(lang, code)).exitCode, 0, `${lang} starter runs in sandbox`);
   assert.match((await runCode('cpp', '#include <cstdio>\nint main(){ puts(fopen("/etc/x","w") ? "rw" : "ro"); }')).stdout, /ro/, 'sandbox root is read-only');
 } else console.log('(docker not running: sandbox checks skipped)');
+// Courses: every chapter is complete, its diagram is drawable and its links resolve.
+{
+  const seen = new Set<string>(), keys = new Set<string>();
+  for (const c of courses) for (const ch of courseChapters(c)) {
+    assert(!seen.has(ch.slug), `duplicate chapter slug ${ch.slug}`); seen.add(ch.slug);
+    const k = ch.progressKey.join('#'); assert(!keys.has(k), `duplicate progress key ${k}`); keys.add(k);
+    assert(ch.title && ch.subtitle && ['L1', 'L2', 'L3'].includes(ch.level), `chapter meta ${ch.slug}`);
+    assert(/^## /m.test(ch.body) && ch.body.split(/\s+/).length > 250, `chapter body ${ch.slug}`);
+    for (const q of ch.quiz) assert(q.options.length >= 2 && q.answer >= 0 && q.answer < q.options.length && q.explain, `quiz in ${ch.slug}`);
+    for (const s of ch.practice ?? []) assert(problemBySlug.has(s), `unknown practice slug ${s} in ${ch.slug}`);
+    if (ch.diagram) {
+      const ids = new Set(ch.diagram.nodes.map((n) => n.id));
+      assert(ids.size === ch.diagram.nodes.length && ids.size >= 2, `diagram nodes ${ch.slug}`);
+      for (const n of ch.diagram.nodes) assert(!n.kind || n.kind in COMPONENTS || ['class', 'interface', 'enum'].includes(n.kind), `node kind ${n.kind} in ${ch.slug}`);
+      for (const e of ch.diagram.edges) assert(ids.has(e.from) && ids.has(e.to), `dangling edge ${e.from}->${e.to} in ${ch.slug}`);
+    }
+  }
+  for (const c of courses) for (const m of c.modules) for (const s of m.problems ?? []) assert(problemBySlug.has(s), `unknown case study ${s}`);
+}
+
 console.log(`selftest ok — ${problems.length} problems; strong=${strong.overall} weak=${weak.overall} empty=${empty.overall}`);
