@@ -137,7 +137,7 @@ export function ProblemDetail() {
           </div>
         ) : (
           <div className="mt-4 space-y-3">
-            {!!p.reference.nodes.length && <div className="card overflow-hidden"><div className="label border-b border-zinc-200 px-3 py-2 dark:border-zinc-800">Reference {p.kind === 'LLD' ? 'class diagram' : 'architecture'}</div><div className="h-[480px]"><Suspense fallback={<Spinner />}><RefDiagram g={p.reference} /></Suspense></div></div>}
+            {!!p.reference.nodes.length && <div className="card overflow-hidden"><div className="label flex justify-between border-b border-zinc-200 px-3 py-2 dark:border-zinc-800"><span>Reference {p.kind === 'LLD' ? 'class diagram' : 'architecture'}</span><span className="normal-case tracking-normal">Drag to pan · Ctrl/⌘ + scroll to zoom</span></div><div className="h-[480px]"><Suspense fallback={<Spinner />}><RefDiagram g={p.reference} /></Suspense></div></div>}
             {p.code && <details className="card p-4"><summary className="cursor-pointer font-medium">Reference code (Python)</summary><pre className="mt-2 max-h-[600px] overflow-auto rounded-md bg-zinc-50 p-3 text-xs dark:bg-zinc-900"><code>{p.code.python.solution}</code></pre></details>}
             {p.sections.map((s) => <details key={s.title} className="card group p-4" open={s.title === p.sections[0].title}><summary className="cursor-pointer font-medium">{s.title}</summary><Markdown text={s.body} className="mt-2" /></details>)}
           </div>

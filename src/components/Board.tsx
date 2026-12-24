@@ -27,6 +27,17 @@ export default function Board({ boardId, shareToken, initialElements = [], mode 
   const wsRef = useRef<WebSocket | null>(null);
   const [peers, setPeers] = useState(0);
   const [status, setStatus] = useState<'saved' | 'saving' | 'error' | ''>('');
+  const wrapRef = useRef<HTMLDivElement>(null);
+  const fit = () => apiRef.current?.scrollToContent(undefined, { fitToViewport: true, viewportZoomFactor: 0.9, minZoom: 0.6, maxZoom: 1 }); // minZoom keeps labels legible on long diagrams; pan for the rest
+
+  // Read-only diagrams refit whenever their box gets its real size (lazy load, tab switch, window resize).
+  useEffect(() => {
+    if (!readOnly || !wrapRef.current) return;
+    let t: ReturnType<typeof setTimeout>;
+    const ro = new ResizeObserver(() => { clearTimeout(t); t = setTimeout(fit, 120); });
+    ro.observe(wrapRef.current);
+    return () => { ro.disconnect(); clearTimeout(t); };
+  }, [readOnly]);
 
   // Swap the component library when the canvas mode changes.
   useEffect(() => { apiRef.current?.updateLibrary({ libraryItems: libraryFor(mode, user?.settings.customComponents), merge: false }); }, [mode, user?.settings.customComponents]);
@@ -79,9 +90,9 @@ export default function Board({ boardId, shareToken, initialElements = [], mode 
   };
 
   return (
-    <div className="relative h-full w-full">
+    <div ref={wrapRef} className="relative h-full w-full">
       <Excalidraw
-        excalidrawAPI={(a) => { apiRef.current = a; onApi?.(a); a.updateLibrary({ libraryItems: libraryFor(mode, user?.settings.customComponents), merge: false }); setTimeout(() => readOnly ? a.scrollToContent(undefined, { fitToViewport: true, viewportZoomFactor: 0.9, maxZoom: 1 }) : a.toggleSidebar({ name: 'default', tab: 'library', force: true }), 300); }}
+        excalidrawAPI={(a) => { apiRef.current = a; onApi?.(a); a.updateLibrary({ libraryItems: libraryFor(mode, user?.settings.customComponents), merge: false }); setTimeout(() => readOnly ? fit() : a.toggleSidebar({ name: 'default', tab: 'library', force: true }), 300); }}
         initialData={{ elements: initialElements as any, appState: { viewBackgroundColor: '#ffffff' /* Excalidraw inverts this in dark theme */, currentItemFontFamily: 2, defaultSidebarDockedPreference: true }, scrollToContent: true }}
         onChange={(els) => handleChange(els as any)}
         theme={theme}

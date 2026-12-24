@@ -5,6 +5,7 @@ import { COMPONENTS, CATEGORY_COLORS } from '../../shared/components';
 type Skel = Record<string, any>;
 const FONT = 16;
 const charW = 8.2;
+const SANS = 2; // Helvetica: a system font, so sizes match on first paint (the hand-drawn font loads late and is wider)
 
 const nodeSize = (label: string) => {
   const lines = label.split('\n');
@@ -51,13 +52,13 @@ export function graphToElements(g: Graph, opts: { highlight?: Set<string>; dim?:
       type: s.shape, id: n.id, x: p.x, y: p.y, width: p.w, height: p.h,
       strokeColor: hi ? '#e03131' : s.stroke, backgroundColor: hi ? '#ffe3e3' : s.bg, fillStyle: 'solid', strokeWidth: hi ? 3 : 2,
       strokeStyle: hi ? 'dashed' : 'solid', roundness: s.shape === 'rectangle' ? { type: 3 } : null, opacity: opts.dim && !hi ? 60 : 100,
-      label: { text: n.label, fontSize: FONT, textAlign: n.label.includes('\n') ? 'left' : 'center', verticalAlign: 'middle' },
+      label: { text: n.label, fontSize: FONT, fontFamily: SANS, textAlign: n.label.includes('\n') ? 'left' : 'center', verticalAlign: 'middle' },
     });
   }
   for (const e of g.edges) {
     const a = pos.get(e.from), b = pos.get(e.to);
     if (!a || !b) continue;
-    skel.push({ type: 'arrow', x: a.x + a.w, y: a.y + a.h / 2, width: b.x - a.x - a.w, height: b.y - a.y, start: { id: e.from }, end: { id: e.to }, strokeColor: '#495057', ...(e.label ? { label: { text: e.label, fontSize: 13 } } : {}) });
+    skel.push({ type: 'arrow', x: a.x + a.w, y: a.y + a.h / 2, width: b.x - a.x - a.w, height: b.y - a.y, start: { id: e.from }, end: { id: e.to }, strokeColor: '#495057', ...(e.label ? { label: { text: e.label, fontSize: 13, fontFamily: SANS } } : {}) });
   }
   return convertToExcalidrawElements(skel as any, { regenerateIds: false });
 }
