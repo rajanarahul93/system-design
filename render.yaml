@@ -1,0 +1,10 @@
+# One-click deploy: Render dashboard → New → Blueprint → pick this repo.
+services:
+  - type: web
+    name: designdojo
+    runtime: docker
+    plan: free
+    healthCheckPath: /api/ai/status
+    envVars:
+      - key: ANTHROPIC_API_KEY   # optional: real AI interviewer/evaluator; offline rubric without it
+        sync: false

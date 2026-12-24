@@ -49,6 +49,23 @@ ant auth login   # or set ANTHROPIC_API_KEY, ant CLI: https://platform.claude.co
 
 Settings shows which evaluator is active; each result also says how it was graded.
 
+## Deploy
+
+The repo has a `Dockerfile` and a Render blueprint (`render.yaml`).
+
+1. On https://render.com, sign in with GitHub, then **New → Blueprint** and pick this repository.
+2. Optionally set `ANTHROPIC_API_KEY` for the Claude interviewer and evaluator (offline rubric otherwise).
+3. Deploy. The app is served at `https://<service-name>.onrender.com`.
+
+On Render's free plan the service sleeps after 15 minutes idle (the first request then takes about a minute), and the SQLite file lives on the container's disk, so **accounts and boards are wiped on every redeploy or restart**. To keep data, use a paid plan, attach a persistent disk at `/app/data`, and keep `DB_PATH=/app/data/app.db`. Hosted containers can't start Docker, so Java/C++ runs are unavailable there (the app says so); Python still runs in the browser.
+
+The same image runs anywhere that takes a container:
+
+```bash
+docker build -t designdojo .
+docker run -p 3001:3001 -v designdojo-data:/app/data designdojo
+```
+
 ## Layout
 
 ```

@@ -409,7 +409,8 @@ wss.on('connection', (ws, req) => {
   ws.on('close', () => { room.delete(ws); peers(); });
 });
 
-const PORT = Number(process.env.API_PORT ?? 3001);
+// Hosts set PORT in production; in dev PORT belongs to Vite, so the API keeps 3001.
+const PORT = Number(process.env.API_PORT ?? (process.env.NODE_ENV === 'production' ? process.env.PORT : undefined) ?? 3001);
 server.listen(PORT, () => {
   console.log(`API on http://localhost:${PORT}  (checking Claude credentials…)`);
   dockerAvailable().then((ok) => { if (ok) for (const img of ['eclipse-temurin:21-jdk', 'gcc:14']) execFile('docker', ['pull', '-q', img], () => {}); });
