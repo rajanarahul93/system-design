@@ -47,6 +47,8 @@ Without credentials, the app uses a built-in rubric evaluator and a scripted int
 ant auth login   # or set ANTHROPIC_API_KEY, ant CLI: https://platform.claude.com/docs/en/cli-sdks-libraries/cli/quickstart
 ```
 
+Or set `OPENAI_API_KEY` (optionally `OPENAI_MODEL`, default `gpt-4o-mini`) to use OpenAI instead; it is used only when no Claude credentials work.
+
 Settings shows which evaluator is active; each result also says how it was graded.
 
 ## Deploy

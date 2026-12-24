@@ -9,8 +9,22 @@ let client: Anthropic | null = null;
 let aiDisabledReason = '';
 try { client = new Anthropic(); } catch (e: any) { aiDisabledReason = e.message; }
 // The constructor doesn't validate credentials; one free call does. Until it answers, calls fall back on error anyway.
-client?.models.list({ limit: 1 }).catch((e: any) => { client = null; aiDisabledReason = `No working Claude credentials (${e.status ?? e.message}). Using the offline evaluator.`; console.log(aiDisabledReason); });
-export const aiStatus = () => ({ enabled: !!client, reason: aiDisabledReason });
+// Fallback provider: OpenAI, when OPENAI_API_KEY is set and Claude has no working credentials.
+const OPENAI_KEY = process.env.OPENAI_API_KEY;
+const OPENAI_MODEL = process.env.OPENAI_MODEL ?? 'gpt-4o-mini';
+let provider: 'claude' | 'openai' | null = client ? 'claude' : null;
+async function tryOpenAI() {
+  if (!OPENAI_KEY) return;
+  const r = await fetch('https://api.openai.com/v1/models', { headers: { Authorization: `Bearer ${OPENAI_KEY}` } });
+  if (r.ok) { provider = 'openai'; aiDisabledReason = ''; console.log(`Using OpenAI (${OPENAI_MODEL}) for the interviewer and evaluator.`); }
+  else { aiDisabledReason += ` OpenAI key rejected (${r.status}).`; console.log(aiDisabledReason); }
+}
+client?.models.list({ limit: 1 }).catch((e: any) => {
+  client = null; provider = null; aiDisabledReason = `No working Claude credentials (${e.status ?? e.message}). Using the offline evaluator.`; console.log(aiDisabledReason);
+  tryOpenAI().catch((err) => console.log('OpenAI check failed:', err.message));
+});
+if (!client) tryOpenAI().catch((err) => console.log('OpenAI check failed:', err.message));
+export const aiStatus = () => ({ enabled: !!provider, provider, reason: aiDisabledReason });
 
 export interface Evaluation {
   overall: number;
@@ -46,6 +60,7 @@ function candidateWork(s: Submission) {
 }
 
 async function callClaude(system: string, user: string, schema?: object, effort: 'low' | 'medium' | 'high' = 'medium') {
+  if (provider === 'openai') return callOpenAI(system, user, schema);
   const res: any = await (client as any).beta.messages.create({
     model: MODEL, max_tokens: 16000, system,
     betas: ['server-side-fallback-2026-07-01'], fallbacks: 'default',
@@ -57,8 +72,20 @@ async function callClaude(system: string, user: string, schema?: object, effort:
   return schema ? JSON.parse(text) : text;
 }
 
+async function callOpenAI(system: string, user: string, schema?: object) {
+  const r = await fetch('https://api.openai.com/v1/chat/completions', {
+    method: 'POST', headers: { 'content-type': 'application/json', Authorization: `Bearer ${OPENAI_KEY}` },
+    body: JSON.stringify({ model: OPENAI_MODEL, messages: [{ role: 'system', content: system }, { role: 'user', content: user }],
+      ...(schema ? { response_format: { type: 'json_schema', json_schema: { name: 'result', strict: true, schema } } } : {}) }),
+  });
+  if (!r.ok) throw new Error(`OpenAI ${r.status}: ${(await r.text()).slice(0, 200)}`);
+  const c = (await r.json()).choices?.[0];
+  if (!c || c.finish_reason !== 'stop' || c.message.refusal) throw new Error(`OpenAI stopped: ${c?.finish_reason ?? 'no choice'}`);
+  return schema ? JSON.parse(c.message.content) : c.message.content;
+}
+
 export async function evaluate(s: Submission): Promise<Evaluation> {
-  if (client) {
+  if (provider) {
     try {
       const system = `You are a strict, fair staff-level interviewer grading a ${s.problem.kind} system design interview at a top product company. Grade ONLY what the candidate actually produced (diagram, notes, code, conversation). An empty or near-empty submission must score below 15. Never credit content that appears only in the reference. Scores: dimensions 0-10, overall 0-100. Use these dimension names where relevant: ${DIMENSIONS.join(', ')}. nextProblem must be one of these slugs: ${problems.filter((p) => p.kind === s.problem.kind).map((p) => p.slug).join(', ')}.`;
       const user = `PROBLEM: ${s.problem.title}\n${s.problem.statement}\n\nFUNCTIONAL:\n${s.problem.functional.map((f) => '- ' + f).join('\n')}\nNON-FUNCTIONAL:\n${s.problem.nonFunctional.map((f) => '- ' + f).join('\n')}\n\nREFERENCE DESIGN (for comparison only):\n${referenceText(s.problem)}\n\n${candidateWork(s)}\n\nINTERVIEW TRANSCRIPT:\n${s.transcript.map((m) => `${m.role}: ${m.content}`).join('\n') || '(none)'}\n\nMode: ${s.mode}. Time used: ${s.durationSec ?? '?'}s.\nGrade it. In comparison, list reference components the candidate lacks, things they added that add complexity without need, wrong relationships, scalability limits of their design, and alternative approaches.`;
@@ -139,7 +166,7 @@ export function offlineEvaluate(s: Submission): Evaluation {
 }
 
 export async function interviewerReply(problem: Problem, graph: SceneGraph, notes: string, messages: { role: 'user' | 'assistant'; content: string }[]): Promise<{ reply: string; source: 'ai' | 'offline' }> {
-  if (client) {
+  if (provider) {
     try {
       const system = `You are a senior interviewer running a live ${problem.kind} design interview for "${problem.title}". Behave like a real interviewer: one or two short questions per turn, never give away the solution. Ask clarifying questions early, challenge design decisions, ask why a pattern or technology was chosen, point at missing requirements, probe scalability, concurrency and trade-offs, and introduce follow-up scenarios once the base design is in place. Base questions on what is actually on their whiteboard and notes right now. Probes you may draw from: ${problem.followUps.join(' | ')}`;
       const convo = messages.map((m) => `${m.role === 'user' ? 'Candidate' : 'Interviewer'}: ${m.content}`).join('\n');
@@ -164,7 +191,7 @@ export function offlineInterviewer(problem: Problem, graph: SceneGraph, notes: s
 }
 
 export async function gradeFreeform(question: string, answer: string, keywords: string[]): Promise<{ score: number; feedback: string; source: 'ai' | 'offline' }> {
-  if (client) {
+  if (provider) {
     try {
       const r = await callClaude('You grade short system-design answers. Score 0-10. Be concrete about what is missing.', `QUESTION:\n${question}\n\nEXPECTED IDEAS (not exhaustive): ${keywords.join(', ')}\n\nANSWER:\n${answer}`, { type: 'object', additionalProperties: false, required: ['score', 'feedback'], properties: { score: { type: 'integer' }, feedback: { type: 'string' } } }, 'low');
       return { ...r, source: 'ai' };

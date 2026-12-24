@@ -51,7 +51,7 @@ export default function Settings() {
       </section>
       {status && <section className="card space-y-1 p-5 text-sm">
         <div className="label mb-1">Services</div>
-        <div>AI interviewer & evaluator: {status.enabled ? 'Claude' : 'offline rubric mode'}</div>
+        <div>AI interviewer & evaluator: {status.enabled ? (status.provider === 'openai' ? 'OpenAI' : 'Claude') : 'offline rubric mode'}</div>
         <div>Java / C++ sandbox: {status.sandbox ? 'running (Docker)' : 'off — start Docker Desktop to run Java/C++'}</div>
       </section>}
     </div>

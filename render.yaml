@@ -8,3 +8,5 @@ services:
     envVars:
       - key: ANTHROPIC_API_KEY   # optional: real AI interviewer/evaluator; offline rubric without it
         sync: false
+      - key: OPENAI_API_KEY      # optional alternative to ANTHROPIC_API_KEY
+        sync: false
