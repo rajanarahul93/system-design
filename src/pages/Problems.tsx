@@ -1,7 +1,13 @@
-import { useEffect, useMemo, useState } from 'react';
+import { lazy, Suspense, useEffect, useMemo, useState } from 'react';
 import { Link, useNavigate, useParams, useSearchParams } from 'react-router-dom';
 import { problems, problemBySlug } from '../../shared/content';
-import type { Problem } from '../../shared/types';
+import type { Graph, Problem } from '../../shared/types';
+
+// Excalidraw is heavy: load it only when the answer tab shows the reference diagram.
+const RefDiagram = lazy(async () => {
+  const [{ default: Board }, { graphToElements }] = await Promise.all([import('../components/Board'), import('../lib/diagram')]);
+  return { default: ({ g }: { g: Graph }) => <Board readOnly initialElements={graphToElements(g)} /> };
+});
 import { api } from '../api';
 import Markdown from '../components/Markdown';
 import { Spinner } from '../App';
@@ -37,11 +43,13 @@ export default function Problems() {
   const [q, setQ] = useState('');
   const [diff, setDiff] = useState('');
   const [tag, setTag] = useState('');
+  const [company, setCompany] = useState(params.get('company') ?? '');
   const [custom, setCustom] = useState<Problem[]>([]);
   const status = useAttemptsBySlug();
   useEffect(() => { api<Problem[]>('/custom-problems').then(setCustom).catch(() => {}); }, []);
-  const list = useMemo(() => [...problems, ...custom].filter((p) => p.kind === kind && (!diff || p.difficulty === diff) && (!tag || p.tags.includes(tag)) && (!q || `${p.title} ${p.summary} ${p.companies.join(' ')}`.toLowerCase().includes(q.toLowerCase()))), [kind, diff, tag, q, custom]);
+  const list = useMemo(() => [...problems, ...custom].filter((p) => p.kind === kind && (!diff || p.difficulty === diff) && (!tag || p.tags.includes(tag)) && (!company || p.companies.includes(company)) && (!q || `${p.title} ${p.summary} ${p.companies.join(' ')}`.toLowerCase().includes(q.toLowerCase()))), [kind, diff, tag, company, q, custom]);
   const tags = [...new Set(problems.filter((p) => p.kind === kind).flatMap((p) => p.tags))].sort();
+  const companies = [...new Set([...problems, ...custom].filter((p) => p.kind === kind).flatMap((p) => p.companies))].sort((a, b) => a.localeCompare(b));
   return (
     <div className="mx-auto max-w-5xl p-6 fade-in">
       <div className="mb-5 flex flex-wrap items-end justify-between gap-3">
@@ -57,6 +65,7 @@ export default function Problems() {
         <input className="input max-w-xs" placeholder="Search problems or companies" value={q} onChange={(e) => setQ(e.target.value)} />
         <select className="input w-36" value={diff} onChange={(e) => setDiff(e.target.value)}><option value="">All levels</option><option>Easy</option><option>Medium</option><option>Hard</option></select>
         <select className="input w-44" value={tag} onChange={(e) => setTag(e.target.value)}><option value="">All topics</option>{tags.map((t) => <option key={t}>{t}</option>)}</select>
+        <select className="input w-44" value={company} onChange={(e) => setCompany(e.target.value)} aria-label="Company"><option value="">All companies</option>{companies.map((c) => <option key={c}>{c}</option>)}</select>
       </div>
       <div className="card divide-y divide-zinc-100 dark:divide-zinc-800">
         {list.map((p) => (
@@ -65,8 +74,8 @@ export default function Problems() {
             <div className="min-w-0 flex-1">
               <div className="flex items-center gap-2 font-medium">{p.title} {p.slug.startsWith('custom-') && <span className="badge">mine</span>}</div>
               <div className="truncate text-xs text-zinc-500">{p.summary}</div>
+              {!!p.companies.length && <div className="truncate text-xs text-zinc-400">Asked at {p.companies.join(', ')}</div>}
             </div>
-            <div className="hidden gap-1 lg:flex">{p.companies.slice(0, 3).map((c) => <span key={c} className="badge">{c}</span>)}</div>
             <DiffBadge d={p.difficulty} />
             <div className="w-8 text-right"><ScorePill s={status[p.slug]?.best} /></div>
           </Link>
@@ -113,20 +122,23 @@ export function ProblemDetail() {
     <div className="mx-auto max-w-4xl p-6 fade-in">
       <Link to={`/problems?kind=${p.kind}`} className="text-xs text-zinc-500 hover:underline">← {p.kind} problems</Link>
       <div className="mt-2 flex flex-wrap items-center gap-2"><h1 className="text-2xl font-semibold">{p.title}</h1><DiffBadge d={p.difficulty} />{p.tags.map((t) => <span key={t} className="badge">{t}</span>)}</div>
-      <p className="mt-1 text-sm text-zinc-500">{p.summary}{p.companies.length ? ` · Asked at ${p.companies.join(', ')}` : ''}</p>
+      <p className="mt-1 text-sm text-zinc-500">{p.summary}</p>
+      {!!p.companies.length && <div className="mt-2 flex flex-wrap items-center gap-1.5"><span className="label">Asked at</span>{p.companies.map((c) => <Link key={c} to={`/problems?kind=${p.kind}&company=${encodeURIComponent(c)}`} className="badge hover:underline">{c}</Link>)}</div>}
       <div className="mt-5"><StartButtons p={p} /></div>
       <div className="mt-6 flex border-b border-zinc-200 dark:border-zinc-800">
         <button className={`tab ${tab === 'overview' ? 'tab-active' : ''}`} onClick={() => setTab('overview')}>Requirements</button>
-        {!!p.sections.length && <button className={`tab ${tab === 'deep' ? 'tab-active' : ''}`} onClick={() => setTab('deep')}>Solution deep dive</button>}
+        {!!p.sections.length && <button className={`tab ${tab === 'deep' ? 'tab-active' : ''}`} onClick={() => setTab('deep')}>Answer</button>}
       </div>
       {tab === 'overview' ? <Requirements p={p} /> : (
         !revealed && !submitted ? (
           <div className="card mt-4 p-6 text-center">
-            <p className="text-sm text-zinc-600 dark:text-zinc-400">The deep dive contains the reference solution. Try the problem yourself first — you'll learn far more from comparing.</p>
+            <p className="text-sm text-zinc-600 dark:text-zinc-400">This tab has the full model answer: reference design{p.code ? ', reference code' : ''} and a section-by-section walkthrough. Try the problem yourself first — you'll learn far more from comparing.</p>
             <button className="btn-outline mt-3" onClick={() => setRevealed(true)}>Show it anyway</button>
           </div>
         ) : (
           <div className="mt-4 space-y-3">
+            {!!p.reference.nodes.length && <div className="card overflow-hidden"><div className="label border-b border-zinc-200 px-3 py-2 dark:border-zinc-800">Reference {p.kind === 'LLD' ? 'class diagram' : 'architecture'}</div><div className="h-[480px]"><Suspense fallback={<Spinner />}><RefDiagram g={p.reference} /></Suspense></div></div>}
+            {p.code && <details className="card p-4"><summary className="cursor-pointer font-medium">Reference code (Python)</summary><pre className="mt-2 max-h-[600px] overflow-auto rounded-md bg-zinc-50 p-3 text-xs dark:bg-zinc-900"><code>{p.code.python.solution}</code></pre></details>}
             {p.sections.map((s) => <details key={s.title} className="card group p-4" open={s.title === p.sections[0].title}><summary className="cursor-pointer font-medium">{s.title}</summary><Markdown text={s.body} className="mt-2" /></details>)}
           </div>
         )

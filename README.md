@@ -5,7 +5,8 @@ Practice low-level and high-level system design the way interviews actually run:
 ## What's inside
 
 - **Whiteboard**: Excalidraw with every drawing tool, plus a component library that changes with the canvas mode (HLD architecture, UML class, sequence, ER, DFD, flowchart, freehand). Custom components go in Settings. Boards autosave, keep a replayable history, export to PNG/SVG/PDF, and can be shared read-only or for live collaboration.
-- **31 problems**: 16 LLD (parking lot, Splitwise, BookMyShow, elevator, chess, rate limiter, …) and 15 HLD (URL shortener, WhatsApp, YouTube, Uber, …). Each has requirements, clarifying questions, hints, a reference design, a rubric and follow-ups.
+- **73 problems**: 18 LLD (parking lot, Splitwise, BookMyShow, elevator, chess, rate limiter, DI framework, file downloader, …) and 55 HLD (URL shortener, WhatsApp, Kafka, key-value store, distributed tracing, Google Calendar, surge pricing, wire transfers, …). Each lists the companies known to ask it (filterable) and has a detailed statement, clarifying questions, hints, a rubric, follow-ups and a full model answer on the **Answer** tab: reference diagram, section-by-section walkthrough and, for LLD, reference code.
+- **Your own questions**: add questions from real interviews with the companies that asked them and your own answer, then practise them like the built-in ones.
 - **Three practice modes**: guided (hints and reference available), independent, and a timed interview (30/45/60/90 min) with an interviewer and auto-submit.
 - **Coding playground (LLD)**: Monaco editor for Python, Java and C++, with test suites, UML→code generation, and a warning when code drifts from the diagram.
 - **Evaluation**: scores across requirements, API, data model, scalability, fault tolerance, trade-offs, OOP/SOLID, patterns, concurrency, code quality and communication; lists strengths, weaknesses and missing components; compares your design and code against the reference.

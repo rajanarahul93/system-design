@@ -61,14 +61,20 @@ export default function Settings() {
 const lines = (s: string) => s.split('\n').map((x) => x.trim()).filter(Boolean);
 export function MyProblems() {
   const [list, setList] = useState<Problem[] | null>(null);
-  const [f, setF] = useState({ title: '', kind: 'LLD', difficulty: 'Medium', summary: '', statement: '', functional: '', nonFunctional: '', hints: '', followUps: '', keywords: '' });
+  const blank = { title: '', kind: 'LLD', difficulty: 'Medium', summary: '', statement: '', functional: '', nonFunctional: '', hints: '', followUps: '', keywords: '', companies: '', answer: '' };
+  const [f, setF] = useState(blank);
+  const [editing, setEditing] = useState<string | null>(null); // slug being edited
   const [err, setErr] = useState('');
+  const edit = (p: Problem) => { setEditing(p.slug); setF({ title: p.title, kind: p.kind, difficulty: p.difficulty, summary: p.summary, statement: p.statement, functional: p.functional.join('\n'), nonFunctional: p.nonFunctional.join('\n'), hints: p.hints.join('\n'), followUps: p.followUps.join('\n'), keywords: (p.rubric[0]?.keywords ?? []).join(', '), companies: p.companies.join(', '), answer: p.sections[0]?.body ?? '' }); };
   useEffect(() => { api('/custom-problems').then(setList); }, []);
   const create = async (e: FormEvent) => {
     e.preventDefault(); setErr('');
     try {
-      const p = await api<Problem>('/custom-problems', { body: { ...f, functional: lines(f.functional), nonFunctional: lines(f.nonFunctional), hints: lines(f.hints), followUps: lines(f.followUps), keywords: f.keywords.split(',').map((k) => k.trim()).filter(Boolean) } });
-      setList([p, ...(list ?? [])]); setF({ ...f, title: '', summary: '', statement: '', functional: '', nonFunctional: '', hints: '', followUps: '', keywords: '' });
+      const commas = (v: string) => v.split(',').map((k) => k.trim()).filter(Boolean);
+      const body = { ...f, functional: lines(f.functional), nonFunctional: lines(f.nonFunctional), hints: lines(f.hints), followUps: lines(f.followUps), keywords: commas(f.keywords), companies: commas(f.companies) };
+      const p = await api<Problem>(editing ? `/custom-problems/${editing.slice(7)}` : '/custom-problems', { method: editing ? 'PUT' : 'POST', body });
+      setList(editing ? (list ?? []).map((x) => x.slug === editing ? p : x) : [p, ...(list ?? [])]);
+      setEditing(null); setF({ ...blank, kind: f.kind, difficulty: f.difficulty });
     } catch (e: any) { setErr(e.message); }
   };
   if (!list) return <Spinner />;
@@ -79,24 +85,26 @@ export function MyProblems() {
         <h1 className="text-xl font-semibold">My questions</h1>
         <p className="text-sm text-zinc-500">Questions you've written, e.g. from a real interview. Practise them with the same workspace, timer and interviewer.</p>
         <div className="card mt-4 divide-y divide-zinc-100 dark:divide-zinc-800">
-          {list.map((p) => <div key={p.slug} className="flex items-center gap-2 px-3 py-2"><Link to={`/problems/${p.slug}`} className="min-w-0 flex-1 truncate text-sm font-medium hover:text-indigo-600">{p.title}</Link><span className="badge">{p.kind}</span><DiffBadge d={p.difficulty} /><button className="btn-ghost h-7 text-xs text-red-600" onClick={async () => { if (confirm(`Delete "${p.title}"?`)) { await api(`/custom-problems/${p.slug.slice(7)}`, { method: 'DELETE' }); setList(list.filter((x) => x.slug !== p.slug)); } }}>Delete</button></div>)}
+          {list.map((p) => <div key={p.slug} className="flex items-center gap-2 px-3 py-2"><Link to={`/problems/${p.slug}`} className="min-w-0 flex-1 truncate text-sm font-medium hover:text-indigo-600">{p.title}</Link><span className="badge">{p.kind}</span><DiffBadge d={p.difficulty} /><button className="btn-ghost h-7 text-xs" onClick={() => edit(p)}>Edit</button><button className="btn-ghost h-7 text-xs text-red-600" onClick={async () => { if (confirm(`Delete "${p.title}"?`)) { await api(`/custom-problems/${p.slug.slice(7)}`, { method: 'DELETE' }); setList(list.filter((x) => x.slug !== p.slug)); } }}>Delete</button></div>)}
           {!list.length && <p className="p-4 text-sm text-zinc-500">None yet.</p>}
         </div>
       </div>
       <form onSubmit={create} className="card mt-6 space-y-3 p-5 lg:col-span-3 lg:mt-0">
-        <div className="label">New question</div>
+        <div className="flex items-center justify-between"><div className="label">{editing ? 'Edit question' : 'New question'}</div>{editing && <button type="button" className="btn-ghost h-7 text-xs" onClick={() => { setEditing(null); setF(blank); }}>Cancel</button>}</div>
         <input className="input" required placeholder="Title, e.g. Design a Vending Machine" value={f.title} onChange={(e) => setF({ ...f, title: e.target.value })} />
         <div className="flex gap-2">
           <select className="input" value={f.kind} onChange={(e) => setF({ ...f, kind: e.target.value })}><option value="LLD">LLD</option><option value="HLD">HLD</option></select>
           <select className="input" value={f.difficulty} onChange={(e) => setF({ ...f, difficulty: e.target.value })}><option>Easy</option><option>Medium</option><option>Hard</option></select>
         </div>
         <input className="input" placeholder="One-line summary" value={f.summary} onChange={(e) => setF({ ...f, summary: e.target.value })} />
+        <input className="input" placeholder="Companies that asked it, comma-separated: Google, Amazon" value={f.companies} onChange={(e) => setF({ ...f, companies: e.target.value })} />
         {ta('statement', 'Problem statement', 'What the interviewer asked…', 'h-28')}
         <div className="grid gap-3 sm:grid-cols-2">{ta('functional', 'Functional requirements', 'One per line')}{ta('nonFunctional', 'Non-functional', 'One per line')}</div>
         <div className="grid gap-3 sm:grid-cols-2">{ta('hints', 'Hints (guided mode)', 'One per line')}{ta('followUps', 'Interviewer follow-ups', 'One per line')}</div>
         <label className="block space-y-1"><span className="text-sm font-medium">Grading keywords</span><input className="input" placeholder="state pattern, inventory, payment, refund" value={f.keywords} onChange={(e) => setF({ ...f, keywords: e.target.value })} /><span className="text-xs text-zinc-500">Comma-separated ideas a good answer mentions; used by the offline evaluator.</span></label>
+        {ta('answer', 'Your answer (markdown)', 'Your model answer or notes from the interview. Shown on the Answer tab after you try the question.', 'h-40')}
         {err && <p className="text-sm text-red-600">{err}</p>}
-        <button className="btn-primary">Save question</button>
+        <button className="btn-primary">{editing ? 'Save changes' : 'Save question'}</button>
       </form>
     </div>
   );

@@ -302,7 +302,7 @@ Custom alias insert uses a **conditional put** (attribute_not_exists(code)) → 
     title: 'WhatsApp',
     difficulty: 'Hard',
     tags: ['message-queues', 'consistency', 'availability', 'storage', 'scalability'],
-    companies: ['Meta', 'Microsoft', 'Amazon', 'Uber', 'Atlassian'],
+    companies: ['Facebook', 'Microsoft', 'Amazon', 'Uber', 'Atlassian'],
     summary: 'Design a 1:1 and group messenger for 2B users with delivery receipts, offline delivery, media and E2E encryption.',
     statement: `## Design WhatsApp
 
@@ -566,7 +566,7 @@ Delete inbox rows on delivered-ack (tombstones compacted; use TTL + time-window 
     title: 'Instagram',
     difficulty: 'Medium',
     tags: ['caching', 'cdn', 'storage', 'sharding', 'scalability'],
-    companies: ['Meta', 'Google', 'Amazon', 'Snap', 'Pinterest'],
+    companies: ['Facebook', 'Google', 'Amazon', 'Snap', 'Pinterest'],
     summary: 'Design a photo-sharing network: uploads, media processing, follow graph and a fast home feed for 500M DAU.',
     statement: `## Design Instagram
 
@@ -837,7 +837,7 @@ Posts are co-located with their author's shard (shard id embedded in post_id) �
     title: 'YouTube',
     difficulty: 'Hard',
     tags: ['cdn', 'storage', 'message-queues', 'scalability', 'caching'],
-    companies: ['Google', 'Meta', 'Netflix', 'Amazon', 'TikTok'],
+    companies: ['Google', 'Facebook', 'Netflix', 'Amazon', 'TikTok'],
     summary: 'Design user-generated video upload, transcoding and adaptive streaming for 2.5B users and 500 hours uploaded per minute.',
     statement: `## Design YouTube
 
@@ -1617,7 +1617,7 @@ State transitions use optimistic concurrency: UPDATE trips SET status='ACCEPTED'
     title: 'Twitter/X',
     difficulty: 'Medium',
     tags: ['caching', 'message-queues', 'sharding', 'scalability', 'consistency'],
-    companies: ['X (Twitter)', 'Meta', 'Google', 'LinkedIn', 'Amazon'],
+    companies: ['Twitter', 'Facebook', 'Google', 'LinkedIn', 'Amazon'],
     summary: 'Design posting tweets, a follow graph, home timelines with hybrid fan-out, search and trends for 250M DAU.',
     statement: `## Design Twitter / X
 
@@ -2402,7 +2402,7 @@ Balances are derived (SUM of entries) or maintained in a balances table updated 
     title: 'Notification Service',
     difficulty: 'Medium',
     tags: ['message-queues', 'rate-limiting', 'availability', 'scalability', 'api-design'],
-    companies: ['Amazon', 'Uber', 'LinkedIn', 'Airbnb', 'Swiggy'],
+    companies: ['Google', 'Pinterest', 'OCI', 'Stubhub', 'Amazon', 'Airbnb', 'Instacart', 'Uber', 'LinkedIn', 'Swiggy'],
     summary: 'Design a multi-channel (push, SMS, email, in-app) notification platform with priorities, preferences, dedupe and retries at 1B/day.',
     statement: `## Design a Notification Service
 
@@ -2665,7 +2665,7 @@ ZADD scheduled {send_at_epoch} {notification_id}
     title: 'Distributed Rate Limiter',
     difficulty: 'Medium',
     tags: ['rate-limiting', 'caching', 'consistency', 'availability', 'api-design'],
-    companies: ['Stripe', 'Cloudflare', 'Google', 'Amazon', 'Uber'],
+    companies: ['Amazon', 'Atlassian', 'Uber', 'Patreon', 'Microsoft', 'Stripe', 'Headway', 'Reputation.com', 'Pinterest', 'Cloudflare', 'Google'],
     summary: 'Design a low-latency rate limiter shared by hundreds of gateway nodes enforcing per-key quotas at 1M requests/s.',
     statement: `## Design a Distributed Rate Limiter
 
@@ -3179,7 +3179,7 @@ Time buckets bound partition size so a 10-year-old busy channel does not create 
     title: 'News Feed System',
     difficulty: 'Medium',
     tags: ['caching', 'message-queues', 'scalability', 'sharding', 'consistency'],
-    companies: ['Meta', 'LinkedIn', 'Twitter', 'Pinterest', 'Reddit'],
+    companies: ['Facebook', 'LinkedIn', 'Twitter', 'Pinterest', 'Reddit'],
     summary: 'Design a ranked social news feed: post ingestion, fan-out, candidate generation, ML ranking and hydration for 1B DAU.',
     statement: `## Design a News Feed System (Facebook / LinkedIn)
 
@@ -3434,7 +3434,7 @@ seen:{user}                      → Bloom filter / bitset of seen post_ids (7 d
     title: 'File Storage System',
     difficulty: 'Hard',
     tags: ['storage', 'consistency', 'replication', 'sharding', 'database-indexing'],
-    companies: ['Dropbox', 'Google', 'Microsoft', 'Box', 'Apple'],
+    companies: ['Dropbox', 'Facebook', 'Google', 'Amazon', 'Microsoft', 'OCI', 'Box', 'Apple'],
     summary: 'Design Dropbox/Google Drive: chunked dedup uploads, block storage, metadata journal, multi-device sync, sharing and conflicts.',
     statement: `## Design a File Storage & Sync System (Dropbox / Google Drive)
 
@@ -3697,7 +3697,7 @@ Commit = one transaction on the namespace shard: insert revision, update files.l
     title: 'Video Streaming Platform',
     difficulty: 'Hard',
     tags: ['cdn', 'scalability', 'message-queues', 'availability', 'storage'],
-    companies: ['Twitch (Amazon)', 'YouTube', 'Netflix', 'Disney+ Hotstar', 'Zoom'],
+    companies: ['Twitch', 'YouTube', 'Netflix', 'Disney+ Hotstar', 'Zoom'],
     summary: 'Design live streaming (Twitch-style): RTMP/SRT ingest, real-time transcoding, low-latency HLS over CDN, live chat and VOD.',
     statement: `## Design a Live Video Streaming Platform (Twitch / Hotstar live)
 

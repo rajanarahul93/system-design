@@ -123,11 +123,11 @@ export default function Workspace() {
           {remaining !== null ? clock(remaining) : clock(elapsed)}
         </div>
         <div className="ml-auto flex items-center gap-2">
-          {hasCode && <div className="hidden rounded-md border border-zinc-200 p-0.5 sm:flex dark:border-zinc-800">{(['board', 'split', 'code'] as const).map((v) => <button key={v} className={`btn h-7 capitalize ${view === v ? 'bg-zinc-100 dark:bg-zinc-800' : 'text-zinc-500'}`} onClick={() => setView(v)}>{v}</button>)}</div>}
+          {hasCode && <div className="flex shrink-0 rounded-md border border-zinc-200 p-0.5 dark:border-zinc-800">{(['board', 'split', 'code'] as const).map((v) => <button key={v} className={`btn h-7 capitalize ${view === v ? 'bg-zinc-100 dark:bg-zinc-800' : 'text-zinc-500'}`} onClick={() => setView(v)}>{v}</button>)}</div>}
           <select className="input h-8 w-40" value={board?.id} onChange={(e) => switchBoard(e.target.value === 'new' ? 'new' : +e.target.value)} aria-label="Board">
             {boards.map((b) => <option key={b.id} value={b.id}>{b.title}</option>)}<option value="new">+ New board…</option>
           </select>
-          <select className="input hidden h-8 w-44 lg:block" value={board?.mode} onChange={(e) => setCanvasMode(e.target.value)} aria-label="Canvas mode">
+          <select className="input hidden h-8 w-44 shrink-0 md:block" value={board?.mode} onChange={(e) => setCanvasMode(e.target.value)} aria-label="Canvas mode">
             {Object.entries(CANVAS_MODES).map(([k, v]) => <option key={k} value={k}>{v.label}</option>)}
           </select>
           <button className="btn-ghost hidden md:inline-flex" onClick={() => document.fullscreenElement ? document.exitFullscreen() : document.documentElement.requestFullscreen()}>⛶</button>

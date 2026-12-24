@@ -81,7 +81,7 @@ export default function Board({ boardId, shareToken, initialElements = [], mode 
   return (
     <div className="relative h-full w-full">
       <Excalidraw
-        excalidrawAPI={(a) => { apiRef.current = a; onApi?.(a); a.updateLibrary({ libraryItems: libraryFor(mode, user?.settings.customComponents), merge: false }); if (!readOnly) setTimeout(() => a.toggleSidebar({ name: 'default', tab: 'library', force: true }), 300); }}
+        excalidrawAPI={(a) => { apiRef.current = a; onApi?.(a); a.updateLibrary({ libraryItems: libraryFor(mode, user?.settings.customComponents), merge: false }); setTimeout(() => readOnly ? a.scrollToContent(undefined, { fitToViewport: true, viewportZoomFactor: 0.9, maxZoom: 1 }) : a.toggleSidebar({ name: 'default', tab: 'library', force: true }), 300); }}
         initialData={{ elements: initialElements as any, appState: { viewBackgroundColor: '#ffffff' /* Excalidraw inverts this in dark theme */, currentItemFontFamily: 2, defaultSidebarDockedPreference: true }, scrollToContent: true }}
         onChange={(els) => handleChange(els as any)}
         theme={theme}

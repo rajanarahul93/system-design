@@ -87,8 +87,8 @@ app.put('/api/me/password', auth, async (req, res) => {
 function customToProblem(id: number, d: any): Problem {
   const kw: string[] = (d.keywords ?? []).map((k: string) => k.toLowerCase());
   return {
-    slug: `custom-${id}`, kind: d.kind === 'HLD' ? 'HLD' : 'LLD', title: d.title, difficulty: d.difficulty ?? 'Medium', tags: d.tags ?? [], companies: [], summary: d.summary ?? '',
-    statement: d.statement ?? '', functional: d.functional ?? [], nonFunctional: d.nonFunctional ?? [], clarifyingQuestions: [], hints: d.hints ?? [], sections: [],
+    slug: `custom-${id}`, kind: d.kind === 'HLD' ? 'HLD' : 'LLD', title: d.title, difficulty: d.difficulty ?? 'Medium', tags: d.tags ?? [], companies: d.companies ?? [], summary: d.summary ?? '',
+    statement: d.statement ?? '', functional: d.functional ?? [], nonFunctional: d.nonFunctional ?? [], clarifyingQuestions: [], hints: d.hints ?? [], sections: d.answer ? [{ title: 'Your answer', body: d.answer }] : [],
     reference: { nodes: [], edges: [] }, rubric: kw.length ? [{ dimension: 'Requirement coverage', keywords: kw }] : [], followUps: d.followUps ?? [], next: [],
   };
 }
@@ -103,14 +103,23 @@ const strList = (v: unknown) => Array.isArray(v) ? v.filter((x) => typeof x === 
 app.get('/api/custom-problems', auth, (req, res) => {
   res.json((db.prepare('SELECT id, data FROM custom_problems WHERE user_id = ? ORDER BY id DESC').all(req.user!.id) as any[]).map((r) => customToProblem(r.id, JSON.parse(r.data))));
 });
-app.post('/api/custom-problems', auth, (req, res) => {
-  const b = req.body ?? {};
-  if (typeof b.title !== 'string' || !b.title.trim()) return res.status(400).json({ error: 'Title is required' });
-  const data = { title: b.title.slice(0, 120), kind: b.kind === 'HLD' ? 'HLD' : 'LLD', difficulty: ['Easy', 'Medium', 'Hard'].includes(b.difficulty) ? b.difficulty : 'Medium',
+function customData(b: any) {
+  return { title: b.title.slice(0, 120), kind: b.kind === 'HLD' ? 'HLD' : 'LLD', difficulty: ['Easy', 'Medium', 'Hard'].includes(b.difficulty) ? b.difficulty : 'Medium',
     summary: String(b.summary ?? '').slice(0, 300), statement: String(b.statement ?? '').slice(0, 10_000), functional: strList(b.functional), nonFunctional: strList(b.nonFunctional),
-    hints: strList(b.hints), followUps: strList(b.followUps), keywords: strList(b.keywords), tags: strList(b.tags) };
+    hints: strList(b.hints), followUps: strList(b.followUps), keywords: strList(b.keywords), tags: strList(b.tags),
+    companies: strList(b.companies).map((c) => c.trim()).filter(Boolean).slice(0, 30), answer: String(b.answer ?? '').slice(0, 50_000) };
+}
+app.post('/api/custom-problems', auth, (req, res) => {
+  if (typeof req.body?.title !== 'string' || !req.body.title.trim()) return res.status(400).json({ error: 'Title is required' });
+  const data = customData(req.body);
   const r = db.prepare('INSERT INTO custom_problems (user_id, data, created_at) VALUES (?, ?, ?)').run(req.user!.id, JSON.stringify(data), now());
   res.json(customToProblem(Number(r.lastInsertRowid), data));
+});
+app.put('/api/custom-problems/:id', auth, (req, res) => {
+  if (typeof req.body?.title !== 'string' || !req.body.title.trim()) return res.status(400).json({ error: 'Title is required' });
+  const data = customData(req.body);
+  const r = db.prepare('UPDATE custom_problems SET data = ? WHERE id = ? AND user_id = ?').run(JSON.stringify(data), Number(req.params.id), req.user!.id);
+  r.changes ? res.json(customToProblem(Number(req.params.id), data)) : res.status(404).json({ error: 'Question not found' });
 });
 app.delete('/api/custom-problems/:id', auth, (req, res) => { db.prepare('DELETE FROM custom_problems WHERE id = ? AND user_id = ?').run(req.params.id, req.user!.id); res.json({ ok: true }); });
 

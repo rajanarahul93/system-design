@@ -40,4 +40,7 @@ export const COMPONENTS: Record<string, { label: string; category: keyof typeof 
   ratelimiter: { label: 'Rate Limiter', category: 'Services' },
   worker: { label: 'Worker', category: 'Infrastructure' },
   search: { label: 'Search Service', category: 'Services' },
+  olap: { label: 'OLAP / Columnar DB', category: 'Databases' },
+  timeseries: { label: 'Time-series DB', category: 'Databases' },
+  external: { label: 'External Service', category: 'Services', shape: 'ellipse' },
 };
